@@ -83,3 +83,14 @@ metrics:
   formula: The number of stargazers for the anthropics/claude-code repository.
   added_from: always report the github stars of anthropics/claude-code, just the number
     is fine
+- id: claude_code_issues
+  name: Claude Code Open Issues
+  source: github
+  params:
+    repo: anthropics/claude-code
+    field: open_issues_count
+  derive: value
+  unit: issues
+  tier: watch
+  formula: The daily count of open issues for the GitHub repository anthropics/claude-code.
+  added_from: watch the open issue count on anthropics/claude-code, flag unusual jumps
