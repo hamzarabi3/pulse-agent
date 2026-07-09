@@ -1,0 +1,85 @@
+cadence: daily
+metrics:
+- id: bitcoin_price_usd
+  name: Bitcoin Price USD
+  source: coingecko
+  params:
+    coin: bitcoin
+    vs: usd
+  derive: value
+  unit: $
+  tier: pinned
+  formula: This number represents the daily closing price of Bitcoin in US dollars.
+  added_from: always show me the bitcoin price in dollars
+- id: btc_volatility_7d
+  name: Bitcoin 7-day Volatility
+  source: coingecko
+  params:
+    coin: bitcoin
+    vs: usd
+  derive: volatility_7d
+  unit: '%'
+  tier: watch
+  formula: This metric calculates the 7-day rolling coefficient of variation for Bitcoin's
+    daily closing price in USD, expressed as a percentage.
+  added_from: keep an eye on how volatile bitcoin has been lately
+- id: eur_usd_rate
+  name: Euro to Dollar Exchange Rate
+  source: frankfurter
+  params:
+    base: EUR
+    symbol: USD
+  derive: value
+  unit: USD
+  tier: pinned
+  formula: The daily exchange rate of 1 Euro in US Dollars.
+  added_from: always show the euro to dollar exchange rate
+- id: casablanca_rainfall_7d_sum
+  name: Casablanca Weekly Rainfall
+  source: open_meteo
+  params:
+    lat: 33.57
+    lon: -7.59
+    field: precipitation_sum
+  derive: sum_7d
+  unit: mm
+  tier: quiet
+  formula: This is the sum of daily precipitation over the last 7 days for Casablanca,
+    Morocco (latitude 33.57, longitude -7.59).
+  added_from: watch weekly rainfall in Casablanca, only bother me when something unusual
+    happens
+- id: ai_wikipedia_views_mean_7d
+  name: AI Wiki Pageviews (7-day Avg)
+  source: wikipedia
+  params:
+    article: Artificial_intelligence
+  derive: mean_7d
+  unit: views/day
+  tier: watch
+  formula: The 7-day rolling average of daily pageviews for the Wikipedia article
+    'Artificial_intelligence'.
+  added_from: track public interest in artificial intelligence based on wikipedia
+    readership
+- id: quakes_m5_daily
+  name: M5+ earthquakes worldwide
+  source: usgs_quakes
+  params:
+    min_magnitude: 5.0
+  derive: value
+  unit: quakes/day
+  tier: quiet
+  formula: The daily count of earthquakes worldwide at or above magnitude 5.0.
+  added_from: alert me only if there is a spike in strong earthquakes magnitude 5
+    or more worldwide
+- id: claude_code_stars
+  name: Claude Code GitHub Stars
+  source: github
+  params:
+    repo: anthropics/claude-code
+    field: stargazers_count
+  derive: value
+  unit: ''
+  tier: pinned
+  formula: The number of stargazers for the anthropics/claude-code repository.
+  added_from: always report the github stars of anthropics/claude-code, just the number
+    is fine

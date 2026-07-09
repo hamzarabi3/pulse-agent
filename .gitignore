@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+pulse.db
+reports/
+
+# internal materials
+meta/
+CLAUDE.md
+.claude/
