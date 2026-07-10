@@ -1,7 +1,7 @@
 cadence: daily
 metrics:
 - id: bitcoin_price_usd
-  name: Bitcoin Price USD
+  name: Bitcoin Price (USD)
   source: coingecko
   params:
     coin: bitcoin
@@ -9,10 +9,21 @@ metrics:
   derive: value
   unit: $
   tier: pinned
-  formula: This number represents the daily closing price of Bitcoin in US dollars.
+  formula: The daily closing price of Bitcoin in US Dollars.
   added_from: always show me the bitcoin price in dollars
-- id: btc_volatility_7d
-  name: Bitcoin 7-day Volatility
+- id: ethereum_price_usd
+  name: Ethereum Price (USD)
+  source: coingecko
+  params:
+    coin: ethereum
+    vs: usd
+  derive: value
+  unit: $
+  tier: pinned
+  formula: The daily closing price of Ethereum in US Dollars.
+  added_from: always show me the ethereum price in dollars
+- id: bitcoin_volatility_7d
+  name: Bitcoin Volatility (7d)
   source: coingecko
   params:
     coin: bitcoin
@@ -20,114 +31,29 @@ metrics:
   derive: volatility_7d
   unit: '%'
   tier: watch
-  formula: This metric calculates the 7-day rolling coefficient of variation for Bitcoin's
-    daily closing price in USD, expressed as a percentage.
-  added_from: keep an eye on how volatile bitcoin has been lately
-- id: eur_usd_rate
-  name: Euro to Dollar Exchange Rate
+  formula: The 7-day rolling coefficient of variation of Bitcoin's daily price in
+    USD.
+  added_from: keep an eye on how volatile bitcoin has been
+- id: eur_usd_volatility
+  name: EUR/USD Volatility
   source: frankfurter
   params:
     base: EUR
     symbol: USD
-  derive: value
-  unit: USD
-  tier: pinned
-  formula: The daily exchange rate of 1 Euro in US Dollars.
-  added_from: always show the euro to dollar exchange rate
-- id: casablanca_rainfall_7d_sum
-  name: Casablanca Weekly Rainfall
-  source: open_meteo
-  params:
-    lat: 33.57
-    lon: -7.59
-    field: precipitation_sum
-  derive: sum_7d
-  unit: mm
-  tier: quiet
-  formula: This is the sum of daily precipitation over the last 7 days for Casablanca,
-    Morocco (latitude 33.57, longitude -7.59).
-  added_from: watch weekly rainfall in Casablanca, only bother me when something unusual
-    happens
-- id: ai_wikipedia_views_mean_7d
-  name: AI Wiki Pageviews (7-day Avg)
-  source: wikipedia
-  params:
-    article: Artificial_intelligence
-  derive: mean_7d
-  unit: views/day
-  tier: watch
-  formula: The 7-day rolling average of daily pageviews for the Wikipedia article
-    'Artificial_intelligence'.
-  added_from: track public interest in artificial intelligence based on wikipedia
-    readership
-- id: quakes_m5_daily
-  name: M5+ earthquakes worldwide
-  source: usgs_quakes
-  params:
-    min_magnitude: 5.0
-  derive: value
-  unit: quakes/day
-  tier: quiet
-  formula: The daily count of earthquakes worldwide at or above magnitude 5.0.
-  added_from: alert me only if there is a spike in strong earthquakes magnitude 5
-    or more worldwide
-- id: claude_code_stars
-  name: Claude Code GitHub Stars
-  source: github
-  params:
-    repo: anthropics/claude-code
-    field: stargazers_count
-  derive: value
-  unit: ''
-  tier: pinned
-  formula: The number of stargazers for the anthropics/claude-code repository.
-  added_from: always report the github stars of anthropics/claude-code, just the number
-    is fine
-- id: claude_code_issues
-  name: Claude Code Open Issues
-  source: github
-  params:
-    repo: anthropics/claude-code
-    field: open_issues_count
-  derive: value
-  unit: issues
-  tier: watch
-  formula: The daily count of open issues for the GitHub repository anthropics/claude-code.
-  added_from: watch the open issue count on anthropics/claude-code, flag unusual jumps
-- id: ethereum_price_volatility_7d
-  name: Ethereum Price Volatility
-  source: coingecko
-  params:
-    coin: ethereum
-    vs: usd
   derive: volatility_7d
   unit: '%'
-  tier: watch
+  tier: quiet
   formula: This metric calculates the 7-day rolling coefficient of variation for the
-    daily USD price of Ethereum.
-  added_from: keep an eye on ethereum price swings
-- id: casablanca_wind_volatility
-  name: Casablanca Wind Volatility
-  source: open_meteo
-  params:
-    lat: 33.57
-    lon: -7.61
-    field: wind_speed_10m_max
-  derive: volatility_7d
-  unit: '%'
-  tier: watch
-  formula: The 7-day rolling coefficient of variation of the maximum daily wind speed
-    at 10 meters above ground in Casablanca.
-  added_from: how windy is it getting in Casablanca, flag anything unusual
-- id: eur_jpy_rate
-  name: EUR to JPY Exchange Rate
+    daily Euro to US Dollar exchange rate.
+  added_from: only bother me if the euro to dollar rate makes a big move
+- id: usd_jpy_rate
+  name: USD to JPY Rate
   source: frankfurter
   params:
-    base: EUR
+    base: USD
     symbol: JPY
   derive: value
-  unit: JPY/EUR
+  unit: JPY
   tier: watch
-  formula: The daily exchange rate of one Euro to Japanese Yen, as reported by the
-    European Central Bank.
-  added_from: keep an eye on the japanese yen against the euro
+  formula: The daily exchange rate of 1 US Dollar to Japanese Yen.
+  added_from: watch the dollar against the japanese yen
