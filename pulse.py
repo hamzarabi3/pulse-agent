@@ -13,10 +13,7 @@ from pathlib import Path
 
 import yaml
 
-from agent import get_client, suggest_metric, triage
-from render import render
-from sources import fetch
-from store import Store, derive, signals
+from agent import build_llm, suggest_metric
 
 CONFIG = Path("config.yaml")
 
@@ -38,19 +35,18 @@ def load_config():
 
 def cmd_add(wish):
     cfg = load_config()
-    client = get_client()
-    proposal = suggest_metric(client, wish, [m["id"] for m in cfg["metrics"]])
-    print(f'\n  proposed metric  {proposal["name"]}  [{proposal["id"]}]')
-    print(f'  source           {proposal["source"]}  {json.dumps(proposal["params"])}')
-    print(f'  formula          {proposal["formula"]}')
-    print(f'  tier             {proposal["tier"]}')
-    print(f'  why              {proposal["rationale"]}\n')
+    proposal = suggest_metric(build_llm(), wish, [m["id"] for m in cfg["metrics"]])
+    print(f'\n  proposed metric  {proposal.name}  [{proposal.id}]')
+    print(f'  source           {proposal.source}  {json.dumps(proposal.params)}')
+    print(f'  formula          {proposal.formula}')
+    print(f'  tier             {proposal.tier}')
+    print(f'  why              {proposal.rationale}\n')
     if input("add it? [y/n] ").strip().lower() not in ("y", "yes"):
         print("skipped.")
         return
-    proposal["added_from"] = wish
-    proposal.pop("rationale", None)
-    cfg["metrics"].append(proposal)
+    entry = proposal.model_dump(exclude={"rationale"})
+    entry["added_from"] = wish
+    cfg["metrics"].append(entry)
     CONFIG.write_text(yaml.safe_dump(cfg, sort_keys=False, allow_unicode=True))
     print(f'saved. {len(cfg["metrics"])} metric(s) configured.')
 
@@ -66,42 +62,12 @@ def cmd_run(open_report=False):
     cfg = load_config()
     if not cfg["metrics"]:
         sys.exit("no metrics configured — add one with: python pulse.py add \"...\"")
-    store = Store()
-    entries = []
-    for m in cfg["metrics"]:
-        print(f'  fetching {m["id"]} ...')
-        try:
-            store.upsert(m["id"], fetch(m["source"], m["params"]))
-        except Exception as e:  # a dead source shouldn't kill the report
-            print(f'    warning: fetch failed ({e}); using stored history')
-        series = derive(store.series(m["id"]), m.get("derive", "value"))
-        if not series:
-            print(f'    warning: no data at all for {m["id"]}, skipping')
-            continue
-        entries.append({"metric": m, "series": series,
-                        "signals": signals(series, cfg["cadence"])})
-
-    print("  triaging with the agent ...")
-    client = get_client()
-    result = triage(client, cfg["cadence"], [
-        {"id": e["metric"]["id"], "name": e["metric"]["name"],
-         "unit": e["metric"].get("unit", ""), "tier": e["metric"]["tier"],
-         "formula": e["metric"]["formula"], "signals": e["signals"],
-         "series": [[d, round(v, 4)] for d, v in e["series"][-30:]]}
-        for e in entries])
-
-    by_id = {e["metric"]["id"]: e for e in entries}
-    ordered = [{**by_id[i["id"]], "prominence": i["prominence"],
-                "display": i["display"], "headline": i["headline"], "note": i["note"]}
-               for i in result["items"] if i["id"] in by_id]
-
-    out_dir = Path("reports"); out_dir.mkdir(exist_ok=True)
-    from datetime import date
-    path = render(cfg["cadence"], result["brief"], ordered,
-                  out_dir / f'pulse-{date.today().isoformat()}.html')
-    print(f'  report: {path}')
+    from graph import build_graph
+    print(f'  running the report graph ({len(cfg["metrics"])} metrics, fan-out fetch -> triage -> check -> render)')
+    state = build_graph().invoke({"cadence": cfg["cadence"], "metrics": cfg["metrics"]})
+    print(f'  report: {state["report_path"]}')
     if open_report:
-        webbrowser.open(path.resolve().as_uri())
+        webbrowser.open(Path(state["report_path"]).resolve().as_uri())
 
 
 def cmd_schedule():

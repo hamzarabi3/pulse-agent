@@ -85,8 +85,9 @@ def _usgs_quakes(p, days):
     r.raise_for_status()
     counts = Counter(date.fromtimestamp(f["properties"]["time"] / 1000).isoformat()
                      for f in r.json()["features"])
-    # a day with no quakes is a real zero, not a gap
-    all_days = [(date.today() - timedelta(days=i)).isoformat() for i in range(days, -1, -1)]
+    # a day with no quakes is a real zero, not a gap — but exclude today:
+    # a partial day would read as a phantom drop in the count
+    all_days = [(date.today() - timedelta(days=i)).isoformat() for i in range(days, 0, -1)]
     return [(d, float(counts.get(d, 0))) for d in all_days]
 
 

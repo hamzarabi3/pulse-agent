@@ -28,7 +28,16 @@ The proposal lands in `config.yaml`, which you can edit by hand — the agent pr
 
 **2. Phrasing sets the reporting contract.** "Always show me…" → `pinned` (in every report, even when nothing changed — a single number is enough). "Keep an eye on…" → `watch` (reported when interesting). "Only bother me when…" → `quiet` (surfaces only on major shifts).
 
-**3. Every run, the agent triages.** Deterministic code fetches the data, stores daily history in SQLite, and computes change signals (day/week deltas, z-scores vs a trailing window). The LLM sees every metric's full series and signals and decides the report layout: what needs attention (chart + what happened + what to check), what's a tile, what collapses into the "steady" line. Hard rules are enforced in code — pinned metrics can't be dropped, and "within normal range" can't be promoted to attention no matter how dramatic a day-over-day swing looks.
+**3. Every run, a LangGraph pipeline builds the report.** The run is a state machine: a fan-out fetch (one branch per metric via LangGraph's `Send`), deterministic signal math (day/week deltas, z-scores vs a trailing window, stored in SQLite), a single LLM triage node, a rule checker, and a renderer:
+
+```
+fetch (one branch per metric)
+  └─> triage (LLM) ──> check ──┬─> render
+          ^                    │
+          └──── feedback ──────┘   one self-correction retry if rules were broken
+```
+
+The LLM sees every metric's full series and signals and decides the report layout: what needs attention (chart + what happened + what to check), what's a tile, what collapses into the "steady" line. The check node validates the plan against hard rules — pinned metrics can't be dropped, "within normal range" can't be promoted to attention — and violations are fed back to the triage node for one retry before code repairs the rest mechanically.
 
 **4. Cadence is yours.** `cadence: daily` or `weekly` in the config changes both the comparison basis and the schedule; `python pulse.py schedule` prints the crontab line.
 
@@ -60,7 +69,7 @@ Requires a Google Cloud project with Vertex AI enabled and `gcloud auth applicat
 
 ## Design notes
 
+- **Built on LangChain + LangGraph.** Both LLM roles return typed Pydantic models via LangChain structured output (`with_structured_output`); the run pipeline is a LangGraph `StateGraph` with fan-out fetching and a validation/retry loop. Generation is Gemini on Vertex AI through `langchain-google-genai`.
 - **The model never does math.** Deltas, z-scores, and windows are computed in plain Python; the LLM interprets them and writes. A report can't contain a number that wasn't in the data.
-- **The agent proposes, code disposes.** Both LLM roles (metric synthesis, report triage) return JSON that is validated against hard rules before it takes effect.
+- **The agent proposes, code disposes.** LLM output is validated against hard rules (in the graph's check node) before it can shape the report — and the agent gets one chance to fix its own rule violations before code repairs them mechanically.
 - **Reports are self-contained HTML** — inline SVG charts, no JavaScript, no CDN, dark-mode aware. They render in any browser and can be attached to an email as-is.
-- **No frameworks** — plain Python + `google-genai` + `requests`, ~600 lines total. Read `pulse.py` top to bottom and you've read the app.
