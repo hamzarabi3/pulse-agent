@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pulse — agentic metric watcher</title>
+<style>
+:root {
+  --surface: #fcfcfb; --page: #f9f9f7; --ink: #0b0b0b; --ink-2: #52514e;
+  --muted: #898781; --grid: #e1e0d9; --border: rgba(11,11,11,0.10);
+  --blue: #2a78d6; --aqua: #1baf7a; --yellow: #eda100; --red: #e34948;
+  --good: #006300; --bad: #d03b3b;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --surface: #1a1a19; --page: #0d0d0d; --ink: #fff; --ink-2: #c3c2b7;
+    --grid: #2c2c2a; --border: rgba(255,255,255,0.10);
+    --blue: #3987e5; --aqua: #199e70; --yellow: #c98500; --red: #e66767;
+    --good: #0ca30c; --bad: #e66767; }
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--page);
+  color: var(--ink); line-height: 1.5; height: 100vh; display: flex; flex-direction: column; }
+header { display: flex; align-items: center; gap: 14px; padding: 14px 22px;
+  border-bottom: 1px solid var(--border); background: var(--surface); }
+header h1 { font-size: 17px; font-weight: 700; }
+header .tag { font-size: 12px; color: var(--muted); }
+header .spacer { flex: 1; }
+select, button, input, textarea { font: inherit; color: var(--ink); }
+select { padding: 7px 10px; background: var(--page); border: 1px solid var(--border); border-radius: 8px; font-size: 13px; }
+.btn { padding: 8px 16px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer;
+  background: var(--page); font-size: 13.5px; font-weight: 600; }
+.btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+main { flex: 1; display: grid; grid-template-columns: 400px 1fr; min-height: 0; }
+aside { border-right: 1px solid var(--border); overflow-y: auto; padding: 18px; background: var(--surface); }
+h2 { font-size: 11.5px; font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 10px; }
+textarea { width: 100%; min-height: 64px; resize: vertical; padding: 10px 12px; border: 1px solid var(--border);
+  border-radius: 10px; background: var(--page); font-size: 14px; }
+textarea:focus { outline: 2px solid var(--blue); border-color: transparent; }
+.hint { font-size: 12px; color: var(--muted); margin: 6px 0 8px; }
+.proposal { border: 1px solid var(--blue); border-radius: 10px; padding: 12px 14px; margin-top: 10px; background: var(--page); }
+.proposal .name { font-weight: 650; font-size: 14.5px; }
+.proposal .row { font-size: 12.5px; color: var(--ink-2); margin-top: 3px; }
+.proposal .row b { color: var(--ink); font-weight: 600; }
+.proposal .actions { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+.chip { display: inline-block; font-size: 10.5px; padding: 1px 9px; border-radius: 10px; border: 1px solid var(--border); color: var(--ink-2); }
+.chip.pinned { color: var(--blue); border-color: var(--blue); }
+.chip.watch { color: var(--yellow); border-color: var(--yellow); }
+.chip.quiet { color: var(--muted); }
+.metric { display: flex; align-items: flex-start; gap: 10px; padding: 10px 4px; border-bottom: 1px solid var(--grid); }
+.metric:last-child { border-bottom: none; }
+.metric .info { flex: 1; min-width: 0; }
+.metric .n { font-size: 13.5px; font-weight: 600; }
+.metric .f { font-size: 12px; color: var(--muted); }
+.metric .del { border: none; background: none; color: var(--muted); cursor: pointer; font-size: 15px; padding: 2px 6px; border-radius: 6px; }
+.metric .del:hover { color: var(--bad); background: var(--page); }
+section.list { margin-top: 20px; }
+.content { display: flex; flex-direction: column; min-height: 0; }
+.runbar { display: flex; align-items: center; gap: 12px; padding: 12px 22px; border-bottom: 1px solid var(--border); }
+.runbar .status { font-size: 13px; color: var(--ink-2); }
+#progress { font-size: 12.5px; padding: 0 22px; max-height: 0; overflow: hidden; transition: max-height 0.3s; }
+#progress.open { max-height: 260px; padding: 10px 22px; overflow-y: auto; border-bottom: 1px solid var(--border); }
+#progress div { padding: 1.5px 0; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+#progress .ok::before { content: "✓ "; color: var(--good); }
+#progress .go::before { content: "… "; color: var(--muted); }
+iframe { flex: 1; border: none; width: 100%; background: var(--page); }
+.empty { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 14px; text-align: center; padding: 30px; }
+.spin { display: inline-block; width: 13px; height: 13px; border: 2px solid var(--grid); border-top-color: var(--blue);
+  border-radius: 50%; animation: r 0.8s linear infinite; vertical-align: -2px; margin-right: 6px; }
+@keyframes r { to { transform: rotate(360deg); } }
+@media (max-width: 900px) { main { grid-template-columns: 1fr; } aside { border-right: none; border-bottom: 1px solid var(--border); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Pulse</h1>
+  <span class="tag">agentic metric watcher</span>
+  <span class="spacer"></span>
+  <label style="font-size:12.5px;color:var(--ink-2)">Cadence</label>
+  <select id="cadence" onchange="setCadence()">
+    <option value="daily">Daily</option>
+    <option value="weekly">Weekly</option>
+  </select>
+  <button class="btn primary" id="runBtn" onclick="run()">Run report now</button>
+</header>
+<main>
+  <aside>
+    <h2>Watch something new</h2>
+    <textarea id="wish" placeholder='Describe it in plain English — e.g. "always show me the bitcoin price" or "only bother me if strong earthquakes spike"'></textarea>
+    <div class="hint">The agent picks the data source, works out the formula, and sets how prominently it gets reported.</div>
+    <button class="btn primary" id="suggestBtn" onclick="suggest()">Suggest metric</button>
+    <div id="proposal"></div>
+    <section class="list">
+      <h2>Watched metrics <span id="count"></span></h2>
+      <div id="metrics"></div>
+    </section>
+  </aside>
+  <div class="content">
+    <div class="runbar">
+      <span class="status" id="status">Latest report</span>
+      <span class="spacer" style="flex:1"></span>
+      <select id="reportSel" onchange="showReport(this.value)"></select>
+    </div>
+    <div id="progress"></div>
+    <div class="empty" id="empty">No report yet — add metrics on the left and hit “Run report now”.</div>
+    <iframe id="frame" style="display:none"></iframe>
+  </div>
+</main>
+<script>
+let pending = null;
+
+async function refresh(selectReport) {
+  const s = await (await fetch("/api/state")).json();
+  document.getElementById("cadence").value = s.cadence;
+  document.getElementById("count").textContent = `(${s.metrics.length})`;
+  document.getElementById("metrics").innerHTML = s.metrics.map(m => `
+    <div class="metric">
+      <span class="chip ${m.tier}">${m.tier}</span>
+      <div class="info"><div class="n">${m.name}</div><div class="f">${m.formula}</div></div>
+      <button class="del" title="Remove" onclick="del('${m.id}')">✕</button>
+    </div>`).join("") || '<div class="hint">Nothing watched yet.</div>';
+  const sel = document.getElementById("reportSel");
+  sel.innerHTML = s.reports.map(r => `<option value="${r}">${r.replace("pulse-", "").replace(".html", "")}</option>`).join("");
+  if (s.reports.length) showReport(selectReport || s.reports[0]);
+}
+
+function showReport(name) {
+  if (!name) return;
+  document.getElementById("reportSel").value = name;
+  document.getElementById("empty").style.display = "none";
+  const f = document.getElementById("frame");
+  f.style.display = "block";
+  f.src = "/reports/" + name + "?t=" + Date.now();
+}
+
+async function suggest() {
+  const wish = document.getElementById("wish").value.trim();
+  if (!wish) return;
+  const btn = document.getElementById("suggestBtn");
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span>thinking…';
+  try {
+    const r = await fetch("/api/suggest", { method: "POST",
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ wish }) });
+    pending = await r.json();
+    document.getElementById("proposal").innerHTML = `
+      <div class="proposal">
+        <div class="name">${pending.name} <span class="chip ${pending.tier}">${pending.tier}</span></div>
+        <div class="row"><b>Formula:</b> ${pending.formula}</div>
+        <div class="row"><b>Source:</b> ${pending.source} · ${JSON.stringify(pending.params)}</div>
+        <div class="row"><b>Why:</b> ${pending.rationale}</div>
+        <div class="actions">
+          <button class="btn primary" onclick="accept()">Add metric</button>
+          <button class="btn" onclick="dismiss()">Dismiss</button>
+        </div>
+      </div>`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Suggest metric";
+  }
+}
+
+async function accept() {
+  const { rationale, ...entry } = pending;
+  await fetch("/api/metrics", { method: "POST",
+    headers: { "Content-Type": "application/json" }, body: JSON.stringify(entry) });
+  dismiss();
+  document.getElementById("wish").value = "";
+  refresh(document.getElementById("reportSel").value);
+}
+
+function dismiss() { pending = null; document.getElementById("proposal").innerHTML = ""; }
+
+async function del(id) {
+  await fetch("/api/metrics/" + id, { method: "DELETE" });
+  refresh(document.getElementById("reportSel").value);
+}
+
+async function setCadence() {
+  await fetch("/api/cadence", { method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ cadence: document.getElementById("cadence").value }) });
+}
+
+async function run() {
+  const btn = document.getElementById("runBtn"), prog = document.getElementById("progress");
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span>running…';
+  prog.className = "open";
+  prog.innerHTML = "";
+  const log = (cls, text, id) => {
+    const d = document.createElement("div");
+    d.className = cls; d.textContent = text;
+    if (id) d.id = id;
+    prog.appendChild(d); prog.scrollTop = 1e9;
+    return d;
+  };
+  try {
+    const resp = await fetch("/api/run", { method: "POST" });
+    const reader = resp.body.getReader(), dec = new TextDecoder();
+    let buf = "", current = null;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf("\n\n")) >= 0) {
+        const line = buf.slice(0, i).replace(/^data: /, ""); buf = buf.slice(i + 2);
+        if (!line) continue;
+        const e = JSON.parse(line);
+        if (e.step === "start") { log("go", `fetching ${e.total} metrics from live sources…`); current = log("go", "…", "cur"); }
+        if (e.step === "fetched") { log("ok", `fetched ${e.id}`); }
+        if (e.step === "triage") { log("ok", "all sources fetched"); log("go", "agent triaging: deciding what deserves your attention…"); }
+        if (e.step === "check") { log("ok", e.feedback ? `rule check found issues — agent retrying: ${e.feedback}` : "rule check passed"); }
+        if (e.step === "done") { log("ok", "report rendered"); await refresh(e.report); }
+        if (e.step === "error") { log("go", "error: " + e.message); }
+      }
+    }
+    const c = document.getElementById("cur"); if (c) c.remove();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Run report now";
+    setTimeout(() => { prog.className = ""; }, 2500);
+  }
+}
+
+refresh();
+</script>
+</body>
+</html>

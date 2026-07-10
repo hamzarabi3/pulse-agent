@@ -10,21 +10,7 @@ Dashboards show you everything and let you find what matters. Pulse decides what
 
 ## How it works
 
-**1. Configure metrics in natural language.** The agent reads a catalog of available data sources and turns your request into a concrete, inspectable metric definition — source, parameters, formula, and how prominently it should be reported:
-
-```
-$ python pulse.py add "keep an eye on how volatile bitcoin has been lately"
-
-  proposed metric  Bitcoin 7-day Volatility  [btc_volatility_7d]
-  source           coingecko  {"coin": "bitcoin", "vs": "usd"}
-  formula          7-day rolling coefficient of variation of Bitcoin's daily closing price, in %.
-  tier             watch
-  why              volatility_7d directly measures "how volatile it has been lately"
-
-add it? [y/n]
-```
-
-The proposal lands in `config.yaml`, which you can edit by hand — the agent proposes, you stay in control.
+**1. Configure metrics in natural language.** Type what you want to watch into the web app — *"keep an eye on how volatile bitcoin has been lately"* — and the agent reads a catalog of available data sources and answers with a concrete, inspectable proposal: the source, the parameters, the formula in plain English, and how prominently it should be reported. One click adds it. Every proposal lands in `config.yaml`, which you can still edit by hand — the agent proposes, you stay in control. (A CLI with the same flow exists: `python pulse.py add "..."`.)
 
 **2. Phrasing sets the reporting contract.** "Always show me…" → `pinned` (in every report, even when nothing changed — a single number is enough). "Keep an eye on…" → `watch` (reported when interesting). "Only bother me when…" → `quiet` (surfaces only on major shifts).
 
@@ -61,9 +47,10 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env   # set GOOGLE_CLOUD_PROJECT
 
-python pulse.py add "always show me the bitcoin price in dollars"
-python pulse.py run --open
+uvicorn server:app --port 8600   # web app on http://localhost:8600
 ```
+
+Add metrics in the sidebar, hit **Run report now**, and watch the pipeline stream its progress (each LangGraph node reports as it completes) before the report appears. Prefer the terminal? `python pulse.py add "..."` and `python pulse.py run --open` do the same thing.
 
 Requires a Google Cloud project with Vertex AI enabled and `gcloud auth application-default login` done (generation uses Gemini on Vertex AI; the data fetching itself needs no keys at all).
 

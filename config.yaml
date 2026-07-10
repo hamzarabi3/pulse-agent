@@ -106,3 +106,28 @@ metrics:
   formula: This metric calculates the 7-day rolling coefficient of variation for the
     daily USD price of Ethereum.
   added_from: keep an eye on ethereum price swings
+- id: casablanca_wind_volatility
+  name: Casablanca Wind Volatility
+  source: open_meteo
+  params:
+    lat: 33.57
+    lon: -7.61
+    field: wind_speed_10m_max
+  derive: volatility_7d
+  unit: '%'
+  tier: watch
+  formula: The 7-day rolling coefficient of variation of the maximum daily wind speed
+    at 10 meters above ground in Casablanca.
+  added_from: how windy is it getting in Casablanca, flag anything unusual
+- id: eur_jpy_rate
+  name: EUR to JPY Exchange Rate
+  source: frankfurter
+  params:
+    base: EUR
+    symbol: JPY
+  derive: value
+  unit: JPY/EUR
+  tier: watch
+  formula: The daily exchange rate of one Euro to Japanese Yen, as reported by the
+    European Central Bank.
+  added_from: keep an eye on the japanese yen against the euro
