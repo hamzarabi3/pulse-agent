@@ -94,3 +94,15 @@ metrics:
   tier: watch
   formula: The daily count of open issues for the GitHub repository anthropics/claude-code.
   added_from: watch the open issue count on anthropics/claude-code, flag unusual jumps
+- id: ethereum_price_volatility_7d
+  name: Ethereum Price Volatility
+  source: coingecko
+  params:
+    coin: ethereum
+    vs: usd
+  derive: volatility_7d
+  unit: '%'
+  tier: watch
+  formula: This metric calculates the 7-day rolling coefficient of variation for the
+    daily USD price of Ethereum.
+  added_from: keep an eye on ethereum price swings
