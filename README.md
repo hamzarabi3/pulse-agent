@@ -6,7 +6,10 @@ Dashboards show you everything and let you find what matters. Pulse decides what
 
 ## Demo
 
-*(demo video)*
+<!-- DEMO-VIDEO-PLACEHOLDER: replace this whole comment with the github user-attachments URL of meta/pulse-web-demo.mp4 on its own line (see meta/TODO.md) -->
+*Demo video coming shortly.*
+
+The demo: four market metrics configured in plain English (Bitcoin & Ethereum prices pinned, BTC volatility on watch, EUR/USD on quiet), a fifth — *"watch the dollar against the japanese yen"* — added live from the sidebar, then **Run report now**: the LangGraph pipeline streams its progress node by node, and the first report appears with pinned tiles, a volatility sparkline, and the quiet metric correctly collapsed into one "steady" line.
 
 ## How it works
 
